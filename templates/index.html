@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basketball Player Tracking Annotation Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .game-selection {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .game-selection h2 {
+            margin-bottom: 1rem;
+            color: #2c3e50;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .game-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .game-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .game-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .annotation-workspace {
+            display: none;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        .clips-section {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 1rem;
+        }
+
+        .clips-section h3 {
+            margin-bottom: 1rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 0.5rem;
+        }
+
+        .clips-container {
+            position: relative;
+        }
+
+        .clips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        .clip-item {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .clip-item:hover {
+            background: #e9ecef;
+        }
+
+        .clip-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #5a6fd8;
+        }
+
+        .video-workspace {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .video-container {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        video {
+            width: 100%;
+            max-height: 500px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .player-management {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+        }
+
+        .clips-player-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .clips-player-nav-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .clips-player-nav-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .clips-player-nav-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .clips-info {
+            display: flex;
+            gap: 1rem;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .unassigned-players-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .clip-unassigned-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .clip-unassigned-section.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .global-player-selector {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .global-player-selector h4 {
+            margin-bottom: 1rem;
+            color: #2c3e50;
+        }
+
+        .global-player-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .global-player-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .global-player-btn {
+            padding: 0.5rem 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            min-width: 60px;
+            position: relative;
+        }
+
+        .global-player-btn:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .global-player-btn.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .global-player-btn .delete-x {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc3545;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 12px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+
+        .global-player-btn:hover .delete-x {
+            display: flex;
+        }
+
+        .global-player-btn.selected .delete-x {
+            display: none;
+        }
+
+        .player-control-btn {
+            padding: 0.5rem;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            background: white;
+            color: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 1.2em;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .player-control-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .unassigned-players h4 {
+            margin-bottom: 1rem;
+            color: #2c3e50;
+            text-align: center;
+            font-size: 1em;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .player-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .player-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .player-id {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .assigned-label {
+            font-size: 0.85em;
+            color: #28a745;
+            background: #d4edda;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            border: 1px solid #c3e6cb;
+        }
+
+        .assign-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6269;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .global-players-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .global-player-section {
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+        }
+
+        .global-player-section.has-assignments {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+
+        .global-player-header {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+        }
+
+        .assignment-item {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 4px;
+            padding: 0.5rem;
+            margin: 0.25rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+            border: 1px solid #c3e6cb;
+        }
+
+        @media (max-width: 768px) {
+            .annotation-workspace {
+                grid-template-columns: 1fr;
+            }
+            
+            .unassigned-players-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 0 1rem;
+            }
+
+            .clips-grid {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 0.5rem;
+            }
+
+            .clip-item {
+                padding: 0.5rem 1rem;
+            }
+
+            .global-player-controls {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .global-player-buttons {
+                gap: 0.25rem;
+            }
+
+            .global-player-btn {
+                min-width: 50px;
+                padding: 0.4rem 0.8rem;
+            }
+
+            .player-control-btn {
+                width: 35px;
+                height: 35px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏀 Basketball Player Tracking Annotation Tool</h1>
+    </div>
+
+    <div class="container">
+        <!-- Game Selection -->
+        <div class="game-selection" id="gameSelection">
+            <h2>Select a Game to Annotate</h2>
+            <div class="loading" id="gamesLoading">Loading available games...</div>
+            <div class="game-grid" id="gamesGrid" style="display: none;"></div>
+            <div class="controls-bar" id="gameControls" style="display: none;">
+                <button class="btn btn-primary" onclick="initializeGame()">Initialize Annotation</button>
+                <button class="btn btn-secondary" onclick="loadExistingAnnotation()">Load Existing</button>
+            </div>
+        </div>
+
+        <!-- Annotation Workspace -->
+        <div class="annotation-workspace" id="annotationWorkspace">
+            <!-- Clips Section -->
+            <div class="clips-section">
+                <h3>Video Clips</h3>
+                <div class="clips-container">
+                    <div class="clips-grid" id="clipsGrid">
+                        <!-- Clips will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video Workspace -->
+            <div class="video-workspace">
+                <div class="controls-bar">
+                    <button class="btn btn-success" onclick="saveAnnotation()">Save Progress</button>
+                    <button class="btn btn-primary" onclick="exportFinalAnnotation()">Export Final</button>
+                    <button class="btn btn-secondary" onclick="goBackToGameSelection()">Back to Games</button>
+                </div>
+
+                <div id="videoContainer" class="video-container">
+                    <video id="videoPlayer" controls style="display: none;">
+                        Your browser does not support the video tag.
+                    </video>
+                    <div class="loading" id="videoLoading">Select a clip to load video</div>
+                </div>
+
+                <!-- Global Player Selector -->
+                <div class="global-player-selector">
+                    <h4>Select Global Player for Assignment</h4>
+                    <div class="global-player-controls">
+                        <button class="player-control-btn" onclick="removeGlobalPlayer()" title="Remove Last Player">-</button>
+                        <div class="global-player-buttons" id="globalPlayerButtons">
+                            <!-- Global player buttons will be generated here -->
+                        </div>
+                        <button class="player-control-btn" onclick="addGlobalPlayer()" title="Add New Player">+</button>
+                    </div>
+                </div>
+
+                <div class="player-management">
+                    <div class="clips-player-navigation">
+                        <button class="clips-player-nav-btn" id="prevClipsBtn" onclick="navigateClipsPlayers(-1)">‹ Previous</button>
+                        <div class="clips-info">
+                            <span>Unassigned Players for Clips:</span>
+                            <span id="currentClipsRange">1-3</span>
+                        </div>
+                        <button class="clips-player-nav-btn" id="nextClipsBtn" onclick="navigateClipsPlayers(1)">Next ›</button>
+                    </div>
+                    
+                    <div class="unassigned-players-grid" id="unassignedPlayersGrid">
+                        <!-- Three columns of unassigned players will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Global Players Overview -->
+                <div class="global-players-panel">
+                    <h3>Global Player Assignments</h3>
+                    <div id="globalPlayersOverview"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentGame = null;
+        let currentClip = null;
+        let annotationData = null;
+        let selectedGameElement = null;
+        let selectedGlobalPlayer = null;
+        let clipsData = [];
+        let globalPlayers = ['A', 'B', 'C', 'D', 'E']; // Default global players
+        
+        // Variables for clips player navigation
+        let currentClipsPlayerStart = 0;
+        const maxClipsForPlayers = 3;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAvailableGames();
+        });
+
+        // Load available games
+        async function loadAvailableGames() {
+            try {
+                const response = await fetch('/api/games');
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayGames(result.games);
+                } else {
+                    showError('Failed to load games: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error loading games: ' + error.message);
+            }
+        }
+
+        // Display games in the grid
+        function displayGames(games) {
+            const gamesGrid = document.getElementById('gamesGrid');
+            const gamesLoading = document.getElementById('gamesLoading');
+            
+            gamesLoading.style.display = 'none';
+            gamesGrid.style.display = 'grid';
+            
+            gamesGrid.innerHTML = '';
+            
+            games.forEach(game => {
+                const gameCard = document.createElement('div');
+                gameCard.className = 'game-card';
+                gameCard.textContent = game;
+                gameCard.onclick = () => selectGame(game, gameCard);
+                gamesGrid.appendChild(gameCard);
+            });
+        }
+
+        // Select a game
+        function selectGame(gameName, element) {
+            // Remove previous selection
+            if (selectedGameElement) {
+                selectedGameElement.classList.remove('selected');
+            }
+            
+            // Set new selection
+            selectedGameElement = element;
+            element.classList.add('selected');
+            currentGame = gameName;
+            
+            // Show controls
+            document.getElementById('gameControls').style.display = 'flex';
+        }
+
+        // Initialize game annotation
+        async function initializeGame() {
+            if (!currentGame) {
+                showError('Please select a game first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/game/${currentGame}/initialize`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        global_players: globalPlayers
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    annotationData = result.annotation_data;
+                    showAnnotationWorkspace();
+                    showSuccess('Game initialized successfully!');
+                } else {
+                    showError('Failed to initialize game: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error initializing game: ' + error.message);
+            }
+        }
+
+        // Load existing annotation
+        async function loadExistingAnnotation() {
+            if (!currentGame) {
+                showError('Please select a game first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    if (result.exists) {
+                        annotationData = result.data;
+                        showAnnotationWorkspace();
+                        showSuccess('Existing annotation loaded successfully!');
+                    } else {
+                        showError('No existing annotation found. Please initialize first.');
+                    }
+                } else {
+                    showError('Failed to load annotation: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error loading annotation: ' + error.message);
+            }
+        }
+
+        // Show annotation workspace
+        function showAnnotationWorkspace() {
+            document.getElementById('gameSelection').style.display = 'none';
+            document.getElementById('annotationWorkspace').style.display = 'block';
+            
+            // Update global players from annotation data if available
+            if (annotationData && annotationData._metadata && annotationData._metadata.global_players) {
+                globalPlayers = annotationData._metadata.global_players;
+            }
+            
+            renderGlobalPlayerButtons();
+            loadClipsList();
+            loadUnassignedPlayersGrid();
+            updateGlobalPlayersOverview();
+        }
+
+        // Load clips list
+        function loadClipsList() {
+            const metadata = annotationData._metadata;
+            clipsData = Object.keys(metadata.clips_data).sort();
+            
+            renderClipsGrid();
+        }
+
+        // Render clips grid
+        function renderClipsGrid() {
+            const clipsGrid = document.getElementById('clipsGrid');
+            clipsGrid.innerHTML = '';
+            
+            clipsData.forEach((clipKey) => {
+                const clipItem = document.createElement('div');
+                clipItem.className = 'clip-item';
+                clipItem.textContent = clipKey.replace('_', ' ').toUpperCase();
+                clipItem.onclick = () => selectClip(clipKey, clipItem);
+                clipsGrid.appendChild(clipItem);
+            });
+        }
+
+        // Select global player
+        function selectGlobalPlayer(player) {
+            // Remove previous selection
+            document.querySelectorAll('.global-player-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            // Set new selection
+            const selectedBtn = document.querySelector(`[data-player="${player}"]`);
+            if (selectedBtn) {
+                selectedBtn.classList.add('selected');
+                selectedGlobalPlayer = player;
+            }
+        }
+
+        // Render global player buttons
+        function renderGlobalPlayerButtons() {
+            const buttonsContainer = document.getElementById('globalPlayerButtons');
+            buttonsContainer.innerHTML = '';
+            
+            globalPlayers.forEach(player => {
+                const btn = document.createElement('button');
+                btn.className = 'global-player-btn';
+                btn.setAttribute('data-player', player);
+                btn.textContent = player;
+                btn.onclick = () => selectGlobalPlayer(player);
+                
+                // Add delete X button
+                const deleteX = document.createElement('div');
+                deleteX.className = 'delete-x';
+                deleteX.textContent = '×';
+                deleteX.onclick = (e) => {
+                    e.stopPropagation();
+                    removeSpecificGlobalPlayer(player);
+                };
+                btn.appendChild(deleteX);
+                
+                buttonsContainer.appendChild(btn);
+            });
+        }
+
+        // Add new global player
+        function addGlobalPlayer() {
+            // Generate next letter in sequence
+            const lastPlayer = globalPlayers[globalPlayers.length - 1];
+            const nextLetter = String.fromCharCode(lastPlayer.charCodeAt(0) + 1);
+            
+            if (nextLetter <= 'Z') {
+                globalPlayers.push(nextLetter);
+                renderGlobalPlayerButtons();
+                updateAnnotationDataGlobalPlayers();
+                showSuccess(`Added Player ${nextLetter}`);
+            } else {
+                showError('Maximum number of players reached (A-Z)');
+            }
+        }
+
+        // Remove last global player
+        function removeGlobalPlayer() {
+            if (globalPlayers.length > 1) {
+                const removedPlayer = globalPlayers.pop();
+                
+                // If the removed player was selected, clear selection
+                if (selectedGlobalPlayer === removedPlayer) {
+                    selectedGlobalPlayer = null;
+                }
+                
+                renderGlobalPlayerButtons();
+                updateAnnotationDataGlobalPlayers();
+                showSuccess(`Removed Player ${removedPlayer}`);
+            } else {
+                showError('Cannot remove the last global player');
+            }
+        }
+
+        // Remove specific global player
+        function removeSpecificGlobalPlayer(player) {
+            if (globalPlayers.length > 1) {
+                if (confirm(`Are you sure you want to remove Player ${player}? All assignments for this player will be moved to unassigned.`)) {
+                    // Move all assignments back to unassigned
+                    if (annotationData && annotationData[player]) {
+                        const metadata = annotationData._metadata;
+                        
+                        Object.entries(annotationData[player]).forEach(([clipKey, assignments]) => {
+                            Object.entries(assignments).forEach(([localId, timestamps]) => {
+                                if (!metadata.unassigned_players[clipKey]) {
+                                    metadata.unassigned_players[clipKey] = {};
+                                }
+                                metadata.unassigned_players[clipKey][localId] = timestamps;
+                            });
+                        });
+                        
+                        // Remove the global player from annotation data
+                        delete annotationData[player];
+                    }
+                    
+                    // Remove from global players list
+                    globalPlayers = globalPlayers.filter(p => p !== player);
+                    
+                    // If the removed player was selected, clear selection
+                    if (selectedGlobalPlayer === player) {
+                        selectedGlobalPlayer = null;
+                    }
+                    
+                    renderGlobalPlayerButtons();
+                    updateAnnotationDataGlobalPlayers();
+                    updateGlobalPlayersOverview();
+                    
+                    // Refresh current clip if one is selected
+                    if (currentClip) {
+                        loadClipTimeline(currentClip);
+                    }
+                    
+                    showSuccess(`Removed Player ${player} and moved assignments to unassigned`);
+                }
+            } else {
+                showError('Cannot remove the last global player');
+            }
+        }
+
+        // Update annotation data with current global players
+        async function updateAnnotationDataGlobalPlayers() {
+            if (annotationData) {
+                // Update metadata
+                annotationData._metadata.global_players = [...globalPlayers];
+                
+                // Ensure all global players exist in annotation data
+                globalPlayers.forEach(player => {
+                    if (!annotationData[player]) {
+                        annotationData[player] = {};
+                        // Initialize with empty clips
+                        Object.keys(annotationData._metadata.clips_data).forEach(clipKey => {
+                            annotationData[player][clipKey] = {};
+                        });
+                    }
+                });
+                
+                // Save updated annotation data
+                try {
+                    await fetch(`/api/annotation/${currentGame}/save`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            annotation_data: annotationData
+                        })
+                    });
+                } catch (error) {
+                    console.error('Error saving annotation data:', error);
+                }
+            }
+        }
+
+        // Select a clip
+        async function selectClip(clipKey, element) {
+            // Remove previous selection
+            document.querySelectorAll('.clip-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Set new selection
+            element.classList.add('active');
+            currentClip = clipKey;
+            
+            // Load video
+            await loadVideo(clipKey);
+            
+            // Load player timeline for this clip
+            await loadClipTimeline(clipKey);
+        }
+
+        // Load video for clip
+        async function loadVideo(clipKey) {
+            const videoPlayer = document.getElementById('videoPlayer');
+            const videoLoading = document.getElementById('videoLoading');
+            const metadata = annotationData._metadata;
+            
+            videoLoading.style.display = 'block';
+            videoPlayer.style.display = 'none';
+            
+            if (metadata.video_files && metadata.video_files[clipKey]) {
+                const videoFiles = metadata.video_files[clipKey];
+                
+                // Prefer clip_with_tracks, fallback to original
+                let videoUrl = null;
+                if (videoFiles.with_tracks) {
+                    videoUrl = `/videos/${currentGame}/${videoFiles.with_tracks.split('/').pop()}`;
+                } else if (videoFiles.original) {
+                    videoUrl = `/videos/${currentGame}/${videoFiles.original.split('/').pop()}`;
+                }
+                
+                if (videoUrl) {
+                    videoPlayer.src = videoUrl;
+                    videoPlayer.style.display = 'block';
+                    videoLoading.style.display = 'none';
+                } else {
+                    videoLoading.textContent = 'No video available for this clip';
+                }
+            } else {
+                videoLoading.textContent = 'No video files found for this clip';
+            }
+        }
+
+        // Load clip timeline (player assignments and timestamps)
+        async function loadClipTimeline(clipKey) {
+            try {
+                const response = await fetch(`/api/clip/${currentGame}/${clipKey}/timeline`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Update the specific clip in the grid
+                    updateClipInGrid(clipKey, result.timeline);
+                } else {
+                    showError('Failed to load clip timeline: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error loading clip timeline: ' + error.message);
+            }
+        }
+
+        // Load unassigned players grid for 3 clips
+        async function loadUnassignedPlayersGrid() {
+            if (!clipsData || clipsData.length === 0) return;
+            
+            const grid = document.getElementById('unassignedPlayersGrid');
+            grid.innerHTML = '';
+            
+            const visibleClips = clipsData.slice(currentClipsPlayerStart, currentClipsPlayerStart + maxClipsForPlayers);
+            
+            // Load data for all visible clips
+            const clipPromises = visibleClips.map(async (clipKey) => {
+                try {
+                    const response = await fetch(`/api/clip/${currentGame}/${clipKey}/timeline`);
+                    const result = await response.json();
+                    return { clipKey, success: result.success, timeline: result.timeline };
+                } catch (error) {
+                    return { clipKey, success: false, error: error.message };
+                }
+            });
+            
+            const clipResults = await Promise.all(clipPromises);
+            
+            clipResults.forEach(({ clipKey, success, timeline, error }) => {
+                const clipSection = createClipUnassignedSection(clipKey, success ? timeline : null);
+                grid.appendChild(clipSection);
+            });
+            
+            updateClipsPlayerNavigation();
+        }
+
+        // Create a clip section for unassigned players
+        function createClipUnassignedSection(clipKey, timeline) {
+            const section = document.createElement('div');
+            section.className = 'clip-unassigned-section';
+            section.id = `clip-section-${clipKey}`;
+            
+            // Add active class if this is the current clip
+            if (clipKey === currentClip) {
+                section.classList.add('active');
+            }
+            
+            const header = document.createElement('h4');
+            header.className = 'unassigned-players h4';
+            header.textContent = clipKey.replace('_', ' ').toUpperCase();
+            header.style.cursor = 'pointer';
+            header.onclick = () => selectClipFromGrid(clipKey);
+            section.appendChild(header);
+            
+            const playersList = document.createElement('div');
+            playersList.id = `unassigned-list-${clipKey}`;
+            
+            if (timeline) {
+                // Sort player IDs numerically
+                const sortedPlayerIds = Object.keys(timeline).sort((a, b) => {
+                    const numA = parseInt(a.replace(/\D/g, ''), 10);
+                    const numB = parseInt(b.replace(/\D/g, ''), 10);
+                    return numA - numB;
+                });
+                
+                const unassignedPlayers = sortedPlayerIds.filter(playerId => !timeline[playerId].assigned);
+                
+                if (unassignedPlayers.length === 0) {
+                    const noPlayers = document.createElement('div');
+                    noPlayers.textContent = 'No unassigned players';
+                    noPlayers.style.color = '#6c757d';
+                    noPlayers.style.fontStyle = 'italic';
+                    noPlayers.style.textAlign = 'center';
+                    noPlayers.style.padding = '1rem';
+                    playersList.appendChild(noPlayers);
+                } else {
+                    unassignedPlayers.forEach(playerId => {
+                        const data = timeline[playerId];
+                        const playerItem = createPlayerItem(playerId, data, clipKey);
+                        playersList.appendChild(playerItem);
+                    });
+                }
+            } else {
+                const errorDiv = document.createElement('div');
+                errorDiv.textContent = 'Failed to load players';
+                errorDiv.style.color = '#dc3545';
+                errorDiv.style.textAlign = 'center';
+                errorDiv.style.padding = '1rem';
+                playersList.appendChild(errorDiv);
+            }
+            
+            section.appendChild(playersList);
+            return section;
+        }
+
+        // Update a specific clip in the grid
+        function updateClipInGrid(clipKey, timeline) {
+            const playersList = document.getElementById(`unassigned-list-${clipKey}`);
+            if (!playersList) return;
+            
+            playersList.innerHTML = '';
+            
+            // Sort player IDs numerically
+            const sortedPlayerIds = Object.keys(timeline).sort((a, b) => {
+                const numA = parseInt(a.replace(/\D/g, ''), 10);
+                const numB = parseInt(b.replace(/\D/g, ''), 10);
+                return numA - numB;
+            });
+            
+            const unassignedPlayers = sortedPlayerIds.filter(playerId => !timeline[playerId].assigned);
+            
+            if (unassignedPlayers.length === 0) {
+                const noPlayers = document.createElement('div');
+                noPlayers.textContent = 'No unassigned players';
+                noPlayers.style.color = '#6c757d';
+                noPlayers.style.fontStyle = 'italic';
+                noPlayers.style.textAlign = 'center';
+                noPlayers.style.padding = '1rem';
+                playersList.appendChild(noPlayers);
+            } else {
+                unassignedPlayers.forEach(playerId => {
+                    const data = timeline[playerId];
+                    const playerItem = createPlayerItem(playerId, data, clipKey);
+                    playersList.appendChild(playerItem);
+                });
+            }
+        }
+
+        // Select clip from grid
+        async function selectClipFromGrid(clipKey) {
+            // Update active states in player grid
+            document.querySelectorAll('.clip-unassigned-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(`clip-section-${clipKey}`).classList.add('active');
+            
+            // Update clips grid selection
+            document.querySelectorAll('.clip-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Find and activate the corresponding clip item
+            const clipItems = document.querySelectorAll('.clip-item');
+            clipItems.forEach(item => {
+                if (item.textContent === clipKey.replace('_', ' ').toUpperCase()) {
+                    item.classList.add('active');
+                }
+            });
+            
+            currentClip = clipKey;
+            
+            // Load video
+            await loadVideo(clipKey);
+        }
+
+        // Navigate clips for players view
+        function navigateClipsPlayers(direction) {
+            const newStart = currentClipsPlayerStart + (direction * maxClipsForPlayers);
+            
+            if (newStart >= 0 && newStart < clipsData.length) {
+                currentClipsPlayerStart = newStart;
+                loadUnassignedPlayersGrid();
+            }
+        }
+
+        // Update clips player navigation
+        function updateClipsPlayerNavigation() {
+            const prevBtn = document.getElementById('prevClipsBtn');
+            const nextBtn = document.getElementById('nextClipsBtn');
+            const rangeSpan = document.getElementById('currentClipsRange');
+            
+            prevBtn.disabled = currentClipsPlayerStart === 0;
+            nextBtn.disabled = currentClipsPlayerStart + maxClipsForPlayers >= clipsData.length;
+            
+            const start = currentClipsPlayerStart + 1;
+            const end = Math.min(currentClipsPlayerStart + maxClipsForPlayers, clipsData.length);
+            rangeSpan.textContent = `${start}-${end} of ${clipsData.length}`;
+        }
+
+        // Create player item element
+        function createPlayerItem(playerId, data, clipKey = null) {
+            const effectiveClipKey = clipKey || currentClip;
+            
+            const playerItem = document.createElement('div');
+            playerItem.className = 'player-item';
+            
+            const playerInfo = document.createElement('div');
+            playerInfo.className = 'player-info';
+            
+            const playerIdDiv = document.createElement('div');
+            playerIdDiv.className = 'player-id';
+            playerIdDiv.textContent = playerId;
+            playerInfo.appendChild(playerIdDiv);
+            
+            if (data.assigned) {
+                const assignedLabel = document.createElement('div');
+                assignedLabel.className = 'assigned-label';
+                assignedLabel.textContent = `Assigned to Player ${data.global_player}`;
+                playerInfo.appendChild(assignedLabel);
+            }
+            
+            const rightSection = document.createElement('div');
+            rightSection.className = 'assign-controls';
+            
+            if (data.assigned) {
+                // Show unassign button for assigned players
+                const unassignBtn = document.createElement('button');
+                unassignBtn.className = 'btn btn-danger btn-sm';
+                unassignBtn.textContent = 'Unassign';
+                unassignBtn.onclick = () => unassignPlayer(data.global_player, effectiveClipKey, playerId);
+                rightSection.appendChild(unassignBtn);
+            } else {
+                // Show assign and delete buttons for unassigned players
+                const assignBtn = document.createElement('button');
+                assignBtn.className = 'btn btn-success btn-sm';
+                assignBtn.textContent = 'Assign';
+                assignBtn.onclick = () => {
+                    if (selectedGlobalPlayer) {
+                        assignPlayer(effectiveClipKey, playerId, selectedGlobalPlayer);
+                    } else {
+                        showError('Please select a global player first');
+                    }
+                };
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn btn-danger btn-sm';
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.onclick = () => deleteUnassignedPlayer(effectiveClipKey, playerId);
+                deleteBtn.style.marginLeft = '0.5rem';
+                
+                rightSection.appendChild(assignBtn);
+                rightSection.appendChild(deleteBtn);
+            }
+            
+            playerItem.appendChild(playerInfo);
+            playerItem.appendChild(rightSection);
+            
+            return playerItem;
+        }
+
+        // Assign player to global player
+        async function assignPlayer(clipKey, localPlayerId, globalPlayer) {
+            if (!globalPlayer) {
+                showError('Please select a global player');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}/assign`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        clip_key: clipKey,
+                        local_player_id: localPlayerId,
+                        global_player: globalPlayer
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    annotationData = result.data;
+                    await loadClipTimeline(clipKey);
+                    updateGlobalPlayersOverview();
+                    showSuccess(`Assigned ${localPlayerId} to Player ${globalPlayer}`);
+                } else {
+                    showError('Failed to assign player: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error assigning player: ' + error.message);
+            }
+        }
+
+        // Unassign player
+        async function unassignPlayer(globalPlayer, clipKey, localPlayerId) {
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}/unassign`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        global_player: globalPlayer,
+                        clip_key: clipKey,
+                        local_player_id: localPlayerId
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    annotationData = result.data;
+                    await loadClipTimeline(clipKey);
+                    updateGlobalPlayersOverview();
+                    showSuccess(`Unassigned ${localPlayerId} from Player ${globalPlayer}`);
+                } else {
+                    showError('Failed to unassign player: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error unassigning player: ' + error.message);
+            }
+        }
+
+        // Delete unassigned player
+        async function deleteUnassignedPlayer(clipKey, localPlayerId) {
+            if (!confirm(`Are you sure you want to delete player ${localPlayerId}? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}/delete-player`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        clip_key: clipKey,
+                        local_player_id: localPlayerId
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    annotationData = result.data;
+                    await loadClipTimeline(clipKey);
+                    updateGlobalPlayersOverview();
+                    showSuccess(`Deleted player ${localPlayerId}`);
+                } else {
+                    showError('Failed to delete player: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error deleting player: ' + error.message);
+            }
+        }
+
+        // Update global players overview
+        function updateGlobalPlayersOverview() {
+            const overview = document.getElementById('globalPlayersOverview');
+            overview.innerHTML = '';
+            
+            globalPlayers.forEach(globalPlayer => {
+                const section = document.createElement('div');
+                section.className = 'global-player-section';
+                
+                const header = document.createElement('div');
+                header.className = 'global-player-header';
+                header.textContent = `Player ${globalPlayer}`;
+                section.appendChild(header);
+                
+                const assignments = annotationData[globalPlayer] || {};
+                let hasAssignments = false;
+                
+                Object.entries(assignments).forEach(([clipKey, players]) => {
+                    Object.entries(players).forEach(([localId, timestamps]) => {
+                        hasAssignments = true;
+                        const assignmentItem = document.createElement('div');
+                        assignmentItem.className = 'assignment-item';
+                        assignmentItem.innerHTML = `
+                            <span>${clipKey}: ${localId} (${timestamps.length} timestamps)</span>
+                            <button class="btn btn-danger btn-sm" onclick="unassignPlayer('${globalPlayer}', '${clipKey}', '${localId}')">Remove</button>
+                        `;
+                        section.appendChild(assignmentItem);
+                    });
+                });
+                
+                if (hasAssignments) {
+                    section.classList.add('has-assignments');
+                } else {
+                    const noAssignments = document.createElement('div');
+                    noAssignments.textContent = 'No assignments yet';
+                    noAssignments.style.color = '#6c757d';
+                    noAssignments.style.fontStyle = 'italic';
+                    section.appendChild(noAssignments);
+                }
+                
+                overview.appendChild(section);
+            });
+        }
+
+        // Save annotation
+        async function saveAnnotation() {
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}/save`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        annotation_data: annotationData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess('Annotation saved successfully!');
+                } else {
+                    showError('Failed to save annotation: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error saving annotation: ' + error.message);
+            }
+        }
+
+        // Export final annotation
+        async function exportFinalAnnotation() {
+            try {
+                const response = await fetch(`/api/annotation/${currentGame}/export`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    showSuccess(`Final annotation exported to: ${result.export_path}`);
+                    
+                    // Download the file
+                    const dataStr = JSON.stringify(result.data, null, 4);
+                    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                    const url = URL.createObjectURL(dataBlob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${currentGame}_final_annotations.json`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                } else {
+                    showError('Failed to export annotation: ' + result.error);
+                }
+            } catch (error) {
+                showError('Error exporting annotation: ' + error.message);
+            }
+        }
+
+        // Go back to game selection
+        function goBackToGameSelection() {
+            document.getElementById('annotationWorkspace').style.display = 'none';
+            document.getElementById('gameSelection').style.display = 'block';
+            
+            currentGame = null;
+            currentClip = null;
+            annotationData = null;
+            selectedGlobalPlayer = null;
+            clipsData = [];
+            currentClipsPlayerStart = 0; // Reset clips player navigation
+            globalPlayers = ['A', 'B', 'C', 'D', 'E']; // Reset to default
+            
+            if (selectedGameElement) {
+                selectedGameElement.classList.remove('selected');
+                selectedGameElement = null;
+            }
+            
+            // Reset global player selection
+            document.querySelectorAll('.global-player-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            document.getElementById('gameControls').style.display = 'none';
+        }
+
+        // Utility functions
+        function showError(message) {
+            // Remove existing messages
+            document.querySelectorAll('.error, .success').forEach(el => el.remove());
+            
+            const error = document.createElement('div');
+            error.className = 'error';
+            error.textContent = message;
+            document.querySelector('.container').insertBefore(error, document.querySelector('.container').firstChild);
+            
+            setTimeout(() => error.remove(), 5000);
+        }
+
+        function showSuccess(message) {
+            // Remove existing messages
+            document.querySelectorAll('.error, .success').forEach(el => el.remove());
+            
+            const success = document.createElement('div');
+            success.className = 'success';
+            success.textContent = message;
+            document.querySelector('.container').insertBefore(success, document.querySelector('.container').firstChild);
+            
+            setTimeout(() => success.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
