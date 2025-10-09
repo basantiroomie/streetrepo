@@ -4,9 +4,7 @@
 
 ### 1. Setup Environment
 ```bash
-# Create .env file
 python3 -m venv .venv
-# Edit .env with your configurations
 ```
 
 ### 2. Add Game Data
