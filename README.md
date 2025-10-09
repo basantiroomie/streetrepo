@@ -5,7 +5,7 @@
 ### 1. Setup Environment
 ```bash
 # Create .env file
-cp .env.example .env
+python3 -m venv .venv
 # Edit .env with your configurations
 ```
 
